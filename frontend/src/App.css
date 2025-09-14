@@ -1,0 +1,113 @@
+#app {
+    height: 100vh;
+    text-align: center;
+}
+
+#main {
+    padding-top: 70px;
+}
+
+.result {
+    height: 20px;
+    line-height: 20px;
+    margin: 1.5rem auto;
+}
+
+#input {
+    display: flex;
+    width: 80%;
+    max-width: 1000px;
+    margin: auto;
+    justify-content: space-between;
+    padding-bottom: 30px;
+}
+
+#input > input {
+    width: 300px;
+}
+#input > *:nth-child(2) {
+    width: 150px;
+}
+#input > button {
+    width: 80px;
+}
+
+#filter {
+    display: flex;
+    width: 80%;
+    max-width: 1000px;
+    margin: auto;
+    justify-content: space-between;
+    padding-bottom: 30px;
+}
+
+#tables {
+    display: flex;
+    width: 80%;
+    max-width: 1000px;
+    margin: auto;
+    justify-content: space-between;
+    font-size: 18px;
+}
+table {
+    width: 35%;
+    text-align: left;
+}
+table td:first-child {
+    width: 150px;
+}
+table td:first-child:hover {
+    color: darkgreen;
+    cursor: pointer;
+}
+.delete {
+    color: darkcyan;
+}
+.delete:hover {
+    color: darkblue;
+    cursor: pointer;
+}
+
+.strike {
+    text-decoration: line-through;
+}
+
+.hidden {
+    display: none;
+}
+
+.shown {
+    background-color: rgba(0, 0, 0, 0.6);
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.shown__cont {
+    display: inline-block;
+    background-color: darkslateblue;
+    padding: 30px;
+    position: sticky;
+    top: 50%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-50%);
+}
+
+.shown__buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+}
+
+.shown__buttons div, .shown__button {
+    border: 1px solid black;
+    padding: 4px 12px;
+}
+
+#error {
+    color: darkred;
+}
