@@ -42,6 +42,8 @@ A simple yet powerful Todo List application built with Wails
 
 ## 🎥 Demo Video
 
+[▶ Watch the demo](assets/demo.webm)
+
 ---
 
 ## 🛠️ Build & Run
