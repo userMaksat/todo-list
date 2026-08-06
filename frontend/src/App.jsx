@@ -54,7 +54,7 @@ function App() {
             const weekEnd = weekStart + 7 * 24 * 60 * 60 * 1000 - 1;
             setTasks(curTasks.filter(x => x.deadline >= todayStart && x.deadline <= weekEnd));
         } else if (filterDate === 'past') {
-            setTasks(curTasks.filter(x => x.id < todayStart));
+            setTasks(curTasks.filter(x => x.deadline < todayStart));
         }
     }, [filterDate]);
 
@@ -63,17 +63,19 @@ function App() {
             setErrorMessage('Please enter a valid name');
             return;
         }
-        AddTask(Date.now(), name, priority.value, new Date(deadline).getTime());
-        if (refresh) setRefresh(false);
-        else setRefresh(true);
-        setName('');
-        setErrorMessage('');
+        AddTask(name, priority.value, new Date(deadline).getTime())
+            .then(() => {
+                setRefresh(r => !r);
+                setName('');
+                setErrorMessage('');
+            })
+            .catch(err => setErrorMessage(String(err)));
     }
 
     function toggle(id) {
-        ToggleTask(id);
-        if (refresh) setRefresh(false);
-        else setRefresh(true);
+        ToggleTask(id)
+            .then(() => setRefresh(r => !r))
+            .catch(err => setErrorMessage(String(err)));
     }
 
     function remove(id) {
@@ -85,9 +87,9 @@ function App() {
     }
 
     function confirmDelete() {
-        DeleteTask(idToRemove);
-        if (refresh) setRefresh(false);
-        else setRefresh(true);
+        DeleteTask(idToRemove)
+            .then(() => setRefresh(r => !r))
+            .catch(err => setErrorMessage(String(err)));
         setIdToRemove(0);
     }
 

@@ -1,16 +1,16 @@
-export namespace main {
-	
+export namespace store {
+
 	export class Task {
 	    id: number;
 	    title: string;
 	    priority: string;
 	    status: string;
 	    deadline: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new Task(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -22,4 +22,3 @@ export namespace main {
 	}
 
 }
-
