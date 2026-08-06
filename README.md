@@ -1,67 +1,79 @@
-## 📝 Todo List App (Wails + React)
+# 📝 Todo List App (Wails + React)
 
-A simple yet powerful Todo List application built with Wails
+[![CI](https://github.com/userMaksat/todo-list/actions/workflows/ci.yml/badge.svg)](https://github.com/userMaksat/todo-list/actions/workflows/ci.yml)
 
----
+A desktop todo list application with a Go backend and a React frontend, built with [Wails](https://wails.io).
 
-## 🚀 Features
-1. User Interface
-- Input field for entering task title
-- Button for adding tasks
-- Task list display with clean CSS styling
-- Visual differentiation between done and to-do tasks
+## Features
 
-2. Adding a Task
-- Input validation (prevents empty tasks)
-- Set a deadline for each task
-- Assign a priority level (e.g., Low, Medium, High)
+- Add tasks with a title, deadline and priority (low / medium / high)
+- Mark tasks as done and back; done tasks move to their own section
+- Delete tasks with a confirmation dialog
+- Filter by status (all / active / complete) and by deadline (today / this week / overdue)
+- Sort by added date or priority
+- Tasks persist automatically between runs
 
-3. Deleting a Task
-- Delete function available for each task
-- Confirmation modal before deleting
-
-4. Managing Tasks
-- Mark tasks as done
-- Done tasks get strikethrough style
-- Done tasks are moved into a separate section
-- Cancel "done" state (restore back to todo list)
-
-5. Saving State
-- Tasks are persisted automatically when closing the app
-- Tasks are restored when reopening the app
-
-6. Filtering & Sorting
-- Filter tasks by:
-- Status (All / To-Do / Done)
-- Date
-- Sort tasks by:
-- - Added date
-- Priority
-
----
-
-## 🎥 Demo Video
+## Demo
 
 [▶ Watch the demo](assets/demo.webm)
 
----
+## Architecture
 
-## 🛠️ Build & Run
+```
+main.go            Wails bootstrap, data file location
+app.go             Bindings exposed to the frontend (thin layer)
+internal/store/    Task domain logic and JSON persistence:
+                   validation, ID assignment, atomic writes,
+                   safe for concurrent use
+frontend/          React UI (Vite)
+```
 
-#### Prerequisites
+Tasks are stored as JSON in the user configuration directory
+(e.g. `~/Library/Application Support/todo-list/tasks.json` on macOS,
+`~/.config/todo-list/tasks.json` on Linux). The file is written
+atomically, so an interrupted save can never corrupt existing data.
+
+## Build & Run
+
+### Prerequisites
 
 - Go
-- node.js & npm
-- Wails CLI
+- Node.js & npm
+- [Wails CLI](https://wails.io/docs/gettingstarted/installation)
 
-#### Clone & Install
-```
-git clone https://github.com/your-username/todo-wails-react.git
-cd todo-wails-react
+### Clone
+
+```bash
+git clone https://github.com/userMaksat/todo-list.git
+cd todo-list
 ```
 
-#### Build & Run on Ubuntu 24.04
+### Run in development mode
+
+```bash
+wails dev
 ```
+
+### Build
+
+```bash
+# macOS / Windows
+wails build
+
+# Ubuntu 24.04
 wails build -tags webkit2_41
 ./build/bin/todo-list
 ```
+
+## Development
+
+```bash
+go test ./...   # backend test suite
+go vet ./...    # static analysis
+```
+
+CI runs formatting, vet, build and tests on every push and pull request.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
