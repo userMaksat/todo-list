@@ -10,8 +10,8 @@ export function DeleteTask(arg1) {
   return window['go']['main']['App']['DeleteTask'](arg1);
 }
 
-export function GetTasks() {
-  return window['go']['main']['App']['GetTasks']();
+export function GetTasks(arg1) {
+  return window['go']['main']['App']['GetTasks'](arg1);
 }
 
 export function ToggleTask(arg1) {

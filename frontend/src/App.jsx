@@ -32,31 +32,16 @@ function App() {
     const [idToRemove, setIdToRemove] = useState(0);
     const [filterStatus, setFilterStatus] = useState('');
     const [filterDate, setFilterDate] = useState('');
-    const [curTasks, setCurTasks] = useState([]);
+    const [sortBy, setSortBy] = useState('');
     const updateName = (e) => setName(e.target.value);
 
+    // Filtering and sorting happen in the backend; the frontend only
+    // passes the selected options along.
     useEffect(() => {
-        GetTasks().then(setTasks);
-    }, [refresh]);
-
-    useEffect(() => {
-        GetTasks().then(setCurTasks);
-        const now = new Date();
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-
-        if (filterDate === '') {
-            setTasks(curTasks);
-        } else if (filterDate === 'day') {
-            const todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1;
-            setTasks(curTasks.filter(x => x.deadline >= todayStart && x.deadline <= todayEnd));
-        } else if (filterDate === 'week') {
-            const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
-            const weekEnd = weekStart + 7 * 24 * 60 * 60 * 1000 - 1;
-            setTasks(curTasks.filter(x => x.deadline >= todayStart && x.deadline <= weekEnd));
-        } else if (filterDate === 'past') {
-            setTasks(curTasks.filter(x => x.deadline < todayStart));
-        }
-    }, [filterDate]);
+        GetTasks({status: filterStatus, due: filterDate, sort: sortBy})
+            .then(setTasks)
+            .catch(err => setErrorMessage(String(err)));
+    }, [refresh, filterStatus, filterDate, sortBy]);
 
     function add() {
         if (name === '') {
@@ -93,31 +78,6 @@ function App() {
         setIdToRemove(0);
     }
 
-    function sortByDate() {
-        let temp = [...tasks];
-        temp.sort((a, b) => a.id - b.id);
-        setTasks(temp);
-    }
-
-    function sortByPriority() {
-        let temp = [...tasks];
-        temp.sort((a, b) => {
-            let x = 0, y = 0;
-
-            if (a.priority === '') x = 0;
-            else if (a.priority === 'low') x = 1;
-            else if (a.priority === 'medium') x = 2;
-            else if (a.priority === 'high') x = 3;
-
-            if (b.priority === '') y = 0;
-            else if (b.priority === 'low') y = 1;
-            else if (b.priority === 'medium') y = 2;
-            else if (b.priority === 'high') y = 3;
-
-            return x - y;
-        });
-        setTasks(temp);
-    }
 
     return (
         <div id="App">
@@ -149,10 +109,10 @@ function App() {
                         onChange={e => setFilterDate(e.value)}
                         placeholder='Filter by deadline'
                     />
-                    <div className='shown__button' onClick={sortByDate}>
+                    <div className='shown__button' onClick={() => setSortBy('date')}>
                         Sort by added date
                     </div>
-                    <div className='shown__button' onClick={sortByPriority}>
+                    <div className='shown__button' onClick={() => setSortBy('priority')}>
                         Sort by priority
                     </div>
                 </div>

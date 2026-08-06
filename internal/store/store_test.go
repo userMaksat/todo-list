@@ -4,7 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 )
 
 func newTestStore(t *testing.T) *Store {
@@ -172,6 +174,108 @@ func TestLoadCorruptFile(t *testing.T) {
 
 	if err := New(path).Load(); err == nil {
 		t.Error("Load of corrupt file succeeded, want error")
+	}
+}
+
+func TestFilteredByStatus(t *testing.T) {
+	s := newTestStore(t)
+	mustAdd(t, s, "Active", "", 0)
+	done := mustAdd(t, s, "Done", "", 0)
+	if _, err := s.Toggle(done.ID); err != nil {
+		t.Fatalf("Toggle failed: %v", err)
+	}
+
+	got, err := s.Filtered(Query{Status: StatusDone})
+	if err != nil {
+		t.Fatalf("Filtered failed: %v", err)
+	}
+	if len(got) != 1 || got[0].Title != "Done" {
+		t.Errorf("got %+v, want only the done task", got)
+	}
+}
+
+func TestFilterTasksByDeadline(t *testing.T) {
+	// Wednesday, 15:00 local time. The week runs Monday Aug 3 through
+	// Sunday Aug 9.
+	now := time.Date(2026, time.August, 5, 15, 0, 0, 0, time.Local)
+	deadline := func(day, hour int) int64 {
+		return time.Date(2026, time.August, day, hour, 0, 0, 0, time.Local).UnixMilli()
+	}
+	tasks := []Task{
+		{ID: 1, Title: "overdue", Deadline: deadline(4, 12)},
+		{ID: 2, Title: "today", Deadline: deadline(5, 18)},
+		{ID: 3, Title: "this week", Deadline: deadline(7, 12)},
+		{ID: 4, Title: "next week", Deadline: deadline(12, 12)},
+	}
+
+	tests := []struct {
+		due  string
+		want []string
+	}{
+		{"", []string{"overdue", "today", "this week", "next week"}},
+		{DueToday, []string{"today"}},
+		{DueThisWeek, []string{"today", "this week"}},
+		{DueOverdue, []string{"overdue"}},
+	}
+	for _, tt := range tests {
+		t.Run("due="+tt.due, func(t *testing.T) {
+			var got []string
+			for _, task := range filterTasks(tasks, Query{Due: tt.due}, now) {
+				got = append(got, task.Title)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFilteredSortsByPriority(t *testing.T) {
+	s := newTestStore(t)
+	mustAdd(t, s, "none", "", 0)
+	mustAdd(t, s, "high", "high", 0)
+	mustAdd(t, s, "low", "low", 0)
+	mustAdd(t, s, "medium", "medium", 0)
+
+	got, err := s.Filtered(Query{Sort: SortPriority})
+	if err != nil {
+		t.Fatalf("Filtered failed: %v", err)
+	}
+
+	var titles []string
+	for _, task := range got {
+		titles = append(titles, task.Title)
+	}
+	want := []string{"none", "low", "medium", "high"}
+	if !slices.Equal(titles, want) {
+		t.Errorf("got order %v, want %v", titles, want)
+	}
+}
+
+func TestFilteredRejectsInvalidQuery(t *testing.T) {
+	s := newTestStore(t)
+
+	for _, q := range []Query{
+		{Status: "bogus"},
+		{Due: "tomorrow"},
+		{Sort: "title"},
+	} {
+		if _, err := s.Filtered(q); err == nil {
+			t.Errorf("Filtered(%+v) succeeded, want error", q)
+		}
+	}
+}
+
+func TestFilteredNeverReturnsNil(t *testing.T) {
+	// A nil slice would reach the frontend as JSON null instead of [].
+	s := newTestStore(t)
+
+	got, err := s.Filtered(Query{})
+	if err != nil {
+		t.Fatalf("Filtered failed: %v", err)
+	}
+	if got == nil {
+		t.Error("Filtered returned nil for an empty store, want empty slice")
 	}
 }
 

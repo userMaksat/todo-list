@@ -23,8 +23,9 @@ A desktop todo list application with a Go backend and a React frontend, built wi
 main.go            Wails bootstrap, data file location
 app.go             Bindings exposed to the frontend (thin layer)
 internal/store/    Task domain logic and JSON persistence:
-                   validation, ID assignment, atomic writes,
-                   safe for concurrent use
+                   validation, ID assignment, filtering and
+                   sorting, atomic writes, safe for concurrent
+                   use
 frontend/          React UI (Vite)
 ```
 

@@ -13,12 +13,26 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Task statuses.
 const (
 	StatusTodo = "todo"
 	StatusDone = "done"
+)
+
+// Deadline filters accepted by Query.Due.
+const (
+	DueToday    = "day"
+	DueThisWeek = "week"
+	DueOverdue  = "past"
+)
+
+// Sort orders accepted by Query.Sort.
+const (
+	SortAdded    = "date"
+	SortPriority = "priority"
 )
 
 // ErrNotFound is returned when no task matches the requested ID.
@@ -32,6 +46,33 @@ type Task struct {
 	Priority string `json:"priority"`
 	Status   string `json:"status"`
 	Deadline int64  `json:"deadline"`
+}
+
+// Query selects and orders tasks. Zero-valued fields match every task
+// and keep insertion order.
+type Query struct {
+	Status string `json:"status"` // "", "todo" or "done"
+	Due    string `json:"due"`    // "", "day", "week" or "past"
+	Sort   string `json:"sort"`   // "", "date" or "priority"
+}
+
+func (q Query) validate() error {
+	switch q.Status {
+	case "", StatusTodo, StatusDone:
+	default:
+		return fmt.Errorf("invalid status filter %q", q.Status)
+	}
+	switch q.Due {
+	case "", DueToday, DueThisWeek, DueOverdue:
+	default:
+		return fmt.Errorf("invalid due filter %q", q.Due)
+	}
+	switch q.Sort {
+	case "", SortAdded, SortPriority:
+	default:
+		return fmt.Errorf("invalid sort order %q", q.Sort)
+	}
+	return nil
 }
 
 // dataFile is the on-disk representation of the task list.
@@ -81,11 +122,90 @@ func (s *Store) Load() error {
 	return nil
 }
 
-// Tasks returns a copy of all tasks in insertion order.
+// Tasks returns a copy of all tasks in insertion order. The result is
+// never nil, so it always serializes as a JSON array.
 func (s *Store) Tasks() []Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Clone(s.tasks)
+	return append([]Task{}, s.tasks...)
+}
+
+// Filtered returns the tasks matching the query, ordered as requested.
+// Deadline filters are evaluated against the current local time. The
+// result is never nil, so it always serializes as a JSON array.
+func (s *Store) Filtered(q Query) ([]Task, error) {
+	if err := q.validate(); err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return filterTasks(s.tasks, q, time.Now()), nil
+}
+
+// window holds the deadline boundaries for the day and week containing
+// now, as Unix timestamps in milliseconds. Weeks start on Monday.
+type window struct {
+	todayStart, todayEnd, weekEnd int64
+}
+
+func newWindow(now time.Time) window {
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	daysSinceMonday := (int(now.Weekday()) + 6) % 7
+	weekStart := todayStart.AddDate(0, 0, -daysSinceMonday)
+	return window{
+		todayStart: todayStart.UnixMilli(),
+		todayEnd:   todayStart.AddDate(0, 0, 1).UnixMilli() - 1,
+		weekEnd:    weekStart.AddDate(0, 0, 7).UnixMilli() - 1,
+	}
+}
+
+func filterTasks(tasks []Task, q Query, now time.Time) []Task {
+	w := newWindow(now)
+
+	out := []Task{}
+	for _, t := range tasks {
+		if q.matches(t, w) {
+			out = append(out, t)
+		}
+	}
+
+	switch q.Sort {
+	case SortAdded:
+		slices.SortStableFunc(out, func(a, b Task) int { return a.ID - b.ID })
+	case SortPriority:
+		slices.SortStableFunc(out, func(a, b Task) int {
+			return priorityRank(a.Priority) - priorityRank(b.Priority)
+		})
+	}
+	return out
+}
+
+func (q Query) matches(t Task, w window) bool {
+	if q.Status != "" && t.Status != q.Status {
+		return false
+	}
+	switch q.Due {
+	case DueToday:
+		return t.Deadline >= w.todayStart && t.Deadline <= w.todayEnd
+	case DueThisWeek:
+		return t.Deadline >= w.todayStart && t.Deadline <= w.weekEnd
+	case DueOverdue:
+		return t.Deadline < w.todayStart
+	}
+	return true
+}
+
+func priorityRank(p string) int {
+	switch p {
+	case "low":
+		return 1
+	case "medium":
+		return 2
+	case "high":
+		return 3
+	}
+	return 0
 }
 
 // Add validates and stores a new task, returning the stored entry.

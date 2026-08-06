@@ -1,5 +1,22 @@
 export namespace store {
 
+	export class Query {
+	    status: string;
+	    due: string;
+	    sort: string;
+
+	    static createFrom(source: any = {}) {
+	        return new Query(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.due = source["due"];
+	        this.sort = source["sort"];
+	    }
+	}
+
 	export class Task {
 	    id: number;
 	    title: string;

@@ -15,9 +15,10 @@ func NewApp(s *store.Store) *App {
 	return &App{store: s}
 }
 
-// GetTasks returns all tasks in insertion order.
-func (a *App) GetTasks() []store.Task {
-	return a.store.Tasks()
+// GetTasks returns the tasks matching the query, filtered and sorted by
+// the backend.
+func (a *App) GetTasks(q store.Query) ([]store.Task, error) {
+	return a.store.Filtered(q)
 }
 
 // AddTask validates and stores a new task, returning the stored entry.

@@ -6,6 +6,6 @@ export function AddTask(arg1:string,arg2:string,arg3:number):Promise<store.Task>
 
 export function DeleteTask(arg1:number):Promise<void>;
 
-export function GetTasks():Promise<Array<store.Task>>;
+export function GetTasks(arg1:store.Query):Promise<Array<store.Task>>;
 
 export function ToggleTask(arg1:number):Promise<store.Task>;
