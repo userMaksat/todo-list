@@ -6,3 +6,6 @@ frontend/dist
 
 # Runtime data
 data.json
+
+# macOS
+.DS_Store
